@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ShieldCheck, Sun, Moon, Search, PlusCircle, Briefcase, User, Home } from 'lucide-react';
 import { translate, toAsciiDigits } from './i18n';
+import { logoLight, logoDark } from './logos';
 import './styles.css';
 
 const mk = (id, title, category, price, location, time, applicants, poster, rating, urgent, date, slot, budgetType, memberSince, jobsPosted, description) =>
@@ -294,7 +295,7 @@ export default function App() {
   return (
     <div className="dorkar-app">
       <header><div className="wrap bar">
-        <button className="logo" onClick={() => go('home')}>{x('Dorkar')}</button>
+        <button className="logo" aria-label="Dorkar home" onClick={() => go('home')}><img src={theme === 'dark' ? logoDark : logoLight} alt="Dorkar – Trusted local experts" /></button>
         <nav className="nav">
           {nav.map(([r, l]) => <button key={r} className={`lk d ${route === r ? 'on' : ''}`} onClick={() => go(r)}>{x(l)}</button>)}
           {user ? <button className="av" aria-label={user.name} style={{ width: 36, height: 36, fontSize: 13, border: '1px solid #E2C275', cursor: 'pointer' }} onClick={() => go('account')}>{initials(user.name)}</button>
@@ -306,7 +307,7 @@ export default function App() {
         </nav>
       </div></header>
       <main>{view()}</main>
-      <footer><div className="wrap"><div className="logo" style={{ fontSize: 22 }}>{x('Dorkar')}</div><p>{x('Whatever you need, done by trusted locals.')}</p>
+      <footer><div className="wrap"><button className="logo" aria-label="Dorkar home" onClick={() => go('home')}><img src={logoDark} alt="Dorkar – Trusted local experts" /></button><p>{x('Whatever you need, done by trusted locals.')}</p>
         {['About', 'How it works', 'Safety', 'Help Center', 'Terms', 'Privacy'].map((l) => <button key={l} className="link" onClick={() => { if (l !== 'How it works') return notify('Coming soon'); go('home'); setTimeout(() => document.getElementById('how')?.scrollIntoView({ block: 'center' }), 80); }}>{x(l)}</button>)}
       </div></footer>
       <nav className="tabs">{tabs.map(([r, l, Icon]) => <button key={r} className={route === r ? 'on' : ''} onClick={() => go(r)}><Icon size={18} /><span>{x(l)}</span></button>)}</nav>

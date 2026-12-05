@@ -135,3 +135,18 @@ button.tag{border:0;cursor:pointer;font-family:inherit}
 @media(max-width:760px){.nav .d{display:none}.bar{gap:10px}.nav{gap:8px}}
 @media(max-width:380px){.logo{font-size:21px}.wrap{padding:0 12px}}
 @media(max-width:600px){.search .btn{width:100%}}
+
+/* image logo */
+.logo img{display:block;height:46px;width:auto}
+.bar{height:72px}.sticky{top:92px}
+:root:not([data-theme=dark]) header,:root:not([data-theme=dark]) body::before{background:#FFFFFF}
+:root:not([data-theme=dark]) header{border-bottom-color:var(--cline)}
+:root:not([data-theme=dark]) header .nav button.lk{color:var(--muted)}
+:root:not([data-theme=dark]) header .nav button.lk.on{color:var(--text)}
+:root:not([data-theme=dark]) header .btn.o,:root:not([data-theme=dark]) header .btn.tg{border-color:#1A2E22;color:#1A2E22}
+:root:not([data-theme=dark]) header .btn.o:hover,:root:not([data-theme=dark]) header .btn.tg:hover{background:rgba(26,46,34,.08)}
+:root:not([data-theme=dark]) header .btn.s:not(.o):not(.tg){background:#1A2E22;border-color:#1A2E22;color:#FDFBF7}
+:root:not([data-theme=dark]) header .av{border-color:#1A2E22!important}
+@media(max-width:760px){.sticky{position:static}}
+@media(max-width:480px){.wrap.bar{padding:0 12px;gap:6px}.logo img{height:34px}.nav{gap:6px}header .btn.s{padding:7px 9px;font-size:13px}header .nav .row.tgs{gap:4px}}
+@media(max-width:359px){.logo img{height:28px}}
