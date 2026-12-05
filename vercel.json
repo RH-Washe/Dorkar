@@ -1,0 +1,11 @@
+{
+  "installCommand": "npm install --prefix react-project",
+  "buildCommand": "npm run build --prefix react-project",
+  "outputDirectory": "react-project/dist",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

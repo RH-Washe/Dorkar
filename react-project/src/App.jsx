@@ -1,34 +1,35 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ShieldCheck, Sun, Moon, Search, PlusCircle, Briefcase, User, Home } from 'lucide-react';
+import { ShieldCheck, Sun, Moon, Search, CirclePlus, Briefcase, User, House } from 'lucide-react';
 import { translate, toAsciiDigits } from './i18n';
+import { mk, JOBS, WORKERS, CATEGORIES } from './data';
 import { logoLight, logoDark } from './logos';
 import './styles.css';
 
-const mk = (id, title, category, price, location, time, applicants, poster, rating, urgent, date, slot, budgetType, memberSince, jobsPosted, description) =>
-  ({ id, title, category, price, location, time, applicants, poster, rating, urgent, date, slot, budgetType, memberSince, jobsPosted, description });
-
-const JOBS = [
-  mk(1, 'Car wash needed – Sedan, Saturday morning', 'Car Wash', 800, 'Dhaka, Gulshan', '2 hours ago', 5, 'Nasrin A.', 4.9, true, 'Saturday', 'Morning', 'Fixed price', 2024, 18, 'Need a full exterior and interior wash for a Toyota sedan. Vacuum, dashboard polish and tyre shine included. Water available on site.'),
-  mk(2, 'Deep clean 2-bedroom apartment', 'Cleaning', 2500, 'Chittagong, Khulshi', '5 hours ago', 8, 'Imran H.', 4.8, false, 'Sunday', 'Afternoon', 'Fixed price', 2024, 11, 'Complete floor scrubbing, kitchen degreasing, and bathroom sanitization for a 2-bedroom apartment.'),
-  mk(3, 'Help moving furniture to 3rd floor', 'Moving', 1800, 'Dhaka, Dhanmondi', 'Yesterday', 3, 'Farhana K.', 4.7, false, 'Monday', 'Morning', 'Fixed price', 2025, 6, 'Need two helpers to carry a bed, wardrobe, and dining table up to the 3rd floor safely.'),
-  mk(4, 'Fix ceiling fan wiring', 'Repair', 600, 'Sylhet, Zindabazar', 'Yesterday', 6, 'Tanvir R.', 5.0, true, 'Saturday', 'Evening', 'Fixed price', 2023, 24, 'Ceiling fan regulator and switch wiring check and replacement required.'),
-  mk(5, 'Math tutor for Class 9, 3 days/week', 'Tutoring', 5000, 'Dhaka, Uttara', '2 days ago', 12, 'Sadia M.', 4.9, false, 'Weekly', 'Evening', 'Monthly', 2024, 9, 'Looking for an experienced tutor for Class 9 General & Higher Math, 3 days a week.'),
-  mk(6, 'Electrician for new AC point', 'Electrician', 1200, 'Chittagong, GEC', '3 days ago', 4, 'Rafiq U.', 4.6, false, 'Tuesday', 'Afternoon', 'Fixed price', 2024, 14, 'Install a dedicated 20A AC power socket and circuit breaker connection.'),
-];
-
-const WORKERS = [
-  { name: 'Rahim Uddin', role: 'Car Detailing Expert', rate: 700, rating: 4.9, reviews: 128 },
-  { name: 'Karim Hossain', role: 'Electrician', rate: 500, rating: 4.8, reviews: 96 },
-  { name: 'Sumaiya Akter', role: 'Home Cleaning', rate: 900, rating: 5.0, reviews: 74 },
-  { name: 'Jahid Hasan', role: 'Moving Helper', rate: 1000, rating: 4.7, reviews: 51 },
-];
-
-const CATEGORIES = ['Car Wash', 'Cleaning', 'Moving', 'Repair', 'Tutoring', 'Electrician'];
 const STEPS = ['Basics', 'Details', 'Budget', 'Schedule and location', 'Review'];
+const ROUTES = ['home', 'browse', 'job', 'post', 'applicants', 'worker', 'pay', 'login', 'signup', 'account', 'info'];
+const DEMO_USER = 'Nasrin Akter';
+const INFO = {
+  about: ['About', 'Dorkar is a demo of a local jobs marketplace: post a job, receive offers and hire.'],
+  safety: ['Safety', 'This demo does not verify identities yet. Verified badges and ratings are sample data.'],
+  help: ['Help Center', 'To try it: log in, post a job, accept an applicant, then follow the payment steps.'],
+  terms: ['Terms', 'This is a demo. No real service is offered and no real money is charged.'],
+  privacy: ['Privacy', 'This demo has no server. What you enter is saved only in this browser.'],
+};
+const validParam = (page, param, jobs) => {
+  if (page === 'job') return jobs.some((j) => String(j.id) === param) || param === undefined;
+  if (page === 'worker') return param === undefined || WORKERS[Number(param)] !== undefined;
+  if (page === 'info') return Object.prototype.hasOwnProperty.call(INFO, param);
+  return true;
+};
+// /browse এর মতো সরাসরি link কে hash route বানায়
+if (typeof window !== 'undefined' && window.location.protocol.startsWith('http') && !window.location.hash) {
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  if (ROUTES.includes(path.split('/')[0])) window.history.replaceState(null, '', `/#${path}`);
+}
 const FLOW = ['assigned', 'held', 'done', 'released'];
 const FEE_RATE = 0.05;
 const NO_FILTER = { q: '', loc: '', cat: 'All', wage: 10000, urgent: false, near: false };
-const BLANK_POST = { title: '', category: 'Car Wash', description: '', budgetType: 'Fixed price', amount: '800', date: '', time: 'Morning', address: '', urgent: false, photos: 0 };
+const BLANK_POST = { title: '', category: 'Car Wash', description: '', budgetType: 'Fixed price', amount: '800', date: '', time: 'Morning', address: '', urgent: false, photos: [] };
 
 const initials = (n = '') => n.split(' ').filter(Boolean).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
 const toNumber = (v) => { const s = toAsciiDigits(v).replace(/[,\s]/g, ''); return /^\d+$/.test(s) ? Number(s) : 0; };
@@ -76,10 +77,11 @@ export default function App() {
   }, [theme, lang]);
 
   const [page, param] = hash.split('/');
-  const route = ['home', 'browse', 'job', 'post', 'applicants', 'worker', 'pay', 'login', 'signup', 'account'].includes(page) ? page : 'home';
+  const route = ROUTES.includes(page) && validParam(page, param, [...posted, ...JOBS]) ? page : 'notfound';
 
   const allJobs = [...posted, ...JOBS];
-  const myJobs = [...posted, JOBS[0]];
+  const mineOf = (u) => (u ? [...posted.filter((j) => j.owner === u.name), ...(u.name === DEMO_USER ? [JOBS[0]] : [])] : []);
+  const myJobs = mineOf(user);
   const isMine = (j) => myJobs.some((m) => m.id === j.id);
 
   const accept = (job, worker, amount) => {
@@ -88,12 +90,15 @@ export default function App() {
     go(`pay/${job.id}`);
   };
   const hire = (w, amount, pack) => {
+    if (!user) return needLogin();
     const id = Date.now();
-    const job = mk(id, `${w.role} · ${pack}`, w.role, amount, 'Dhaka, Gulshan', 'Just now', 0, user ? user.name : 'You', 5, false, 'Flexible', 'Flexible', 'Fixed price', 2026, 1, 'Direct hire');
-    setPosted((p) => [job, ...p]);
+    const job = mk(id, `${w.role} · ${pack}`, w.role, amount, 'Dhaka, Gulshan', 'Just now', 0, user.name, 5, false, 'Flexible', 'Flexible', 'Fixed price', 2026, 1, 'Direct hire');
+    setPosted((p) => [{ ...job, owner: user.name }, ...p]);
     accept(job, w.name, amount);
   };
-  const login = (name, role) => { setUser({ name, role }); notify('Welcome to Dorkar'); go('account'); };
+  const back = useRef('');
+  const needLogin = () => { back.current = hash; notify('Please log in first'); go('login'); };
+  const login = (name, role) => { setUser({ name, role }); notify('Welcome to Dorkar'); go(back.current || 'account'); back.current = ''; };
 
   const shared = { x, money, notify, go };
 
@@ -166,7 +171,6 @@ export default function App() {
             <input className="in" style={{ maxWidth: 320 }} placeholder={x('Search jobs')} value={f.q} onChange={(e) => set('q', e.target.value)} />
             <div className="row">
               <button className={`btn s ${f.near ? '' : 'o'}`} onClick={() => { set('near', !f.near); if (!f.near) notify('Showing jobs near you'); }}>{x('Near me')}</button>
-              <button className="btn o s" onClick={() => notify('Map view coming soon')}>{x('Map')}</button>
             </div>
           </div>
           <div className="grid">{list.map(card)}{!list.length && <div className="card"><p className="m">{x('No matching jobs found.')}</p></div>}</div>
@@ -184,6 +188,7 @@ export default function App() {
 
   const renderApplicants = () => {
     const job = myJobs.find((j) => String(j.id) === param) || myJobs[0];
+    if (!job) return <section><div className="wrap" style={{ maxWidth: 560 }}><div className="card"><h2>{x('My Jobs')}</h2><p className="m">{x('You have not posted any job yet.')}</p><button className="btn" onClick={() => go('post')}>{x('Post a Job')}</button></div></div></section>;
     const order = orders[job.id];
     const status = !order ? 0 : order.stage === 'assigned' ? 1 : order.stage === 'released' ? 3 : 2;
     const names = ['Open', 'Assigned', 'In Progress', 'Completed'];
@@ -256,28 +261,36 @@ export default function App() {
   };
 
   const renderAccount = () => {
-    const demo = user.name === 'Nasrin Akter';
-    const spent = Object.values(orders).filter((o) => o.stage === 'released').reduce((s, o) => s + o.amount, demo ? 14200 : 0);
+    const demo = user.name === DEMO_USER;
+    const spent = myJobs.map((j) => orders[j.id]).filter((o) => o && o.stage === 'released').reduce((s, o) => s + o.amount, demo ? 14200 : 0);
     return (
       <section><div className="wrap" style={{ maxWidth: 640 }}><div className="card">
         <div className="row"><div className="av" style={{ width: 72, height: 72, fontSize: 24 }}>{initials(user.name)}</div><div><h2>{x(user.name)}</h2><div className="ver">{x('Phone verified')}</div><div className="m">{x('Account type')}: {x(user.role === 'work' ? 'Worker' : 'Hirer')}</div></div></div>
-        <div className="stats" style={{ margin: '22px 0' }}><div><b>{x((demo ? 18 : 0) + posted.length)}</b><span className="m">{x('Jobs posted')}</span></div><div><b>{demo ? x('4.9') : '–'}</b><span className="m">{x('Rating')}</span></div><div><b>{money(spent)}</b><span className="m">{x('Total spent')}</span></div></div>
-        <div className="row" style={{ flexWrap: 'wrap' }}><button className="btn s" onClick={() => go('applicants')}>{x('My Jobs')}</button><button className="btn o s" onClick={() => go('pay')}>{x('Payments')}</button><button className="btn o s" onClick={() => go('post')}>{x('Post a Job')}</button><button className="btn g s" onClick={() => { setUser(null); notify('Logged out'); go('home'); }}>{x('Log out')}</button></div>
+        <div className="stats" style={{ margin: '22px 0' }}><div><b>{x((demo ? 18 : 0) + posted.filter((j) => j.owner === user.name).length)}</b><span className="m">{x('Jobs posted')}</span></div><div><b>{demo ? x('4.9') : '–'}</b><span className="m">{x('Rating')}</span></div><div><b>{money(spent)}</b><span className="m">{x('Total spent')}</span></div></div>
+        <div className="row" style={{ flexWrap: 'wrap' }}><button className="btn s" onClick={() => go('applicants')}>{x('My Jobs')}</button><button className="btn o s" onClick={() => go('pay')}>{x('Payments')}</button><button className="btn o s" onClick={() => go('post')}>{x('Post a Job')}</button><button className="btn g s" onClick={() => { setUser(null); back.current = ''; notify('Logged out'); go('home'); }}>{x('Log out')}</button></div>
       </div></div></section>
     );
   };
+
+  const gate = () => (
+    <section><div className="wrap" style={{ maxWidth: 560 }}><div className="card"><h2>{x('Please log in first')}</h2><p className="m">{x('Log in to post jobs, see your jobs and make payments.')}</p><button className="btn" onClick={needLogin}>{x('Log in')}</button></div></div></section>
+  );
 
   const view = () => {
     if (route === 'browse') return renderBrowse();
     if (route === 'job') {
       const job = allJobs.find((j) => String(j.id) === param) || JOBS[0];
-      return <JobDetail key={job.id} {...shared} job={job} mine={isMine(job)} done={applied[job.id]} saved={saved.includes(job.id)}
-        apply={(a) => { setApplied((p) => ({ ...p, [job.id]: a })); notify('Application sent'); }}
+      return <JobDetail key={job.id} {...shared} job={job} mine={isMine(job)} done={user ? applied[`${user.name}:${job.id}`] : undefined} saved={saved.includes(job.id)}
+        loggedIn={!!user} needLogin={needLogin}
+        apply={(a) => { setApplied((p) => ({ ...p, [`${user.name}:${job.id}`]: a })); notify('Application sent'); }}
         toggleSave={() => { const has = saved.includes(job.id); setSaved(has ? saved.filter((i) => i !== job.id) : [...saved, job.id]); notify(has ? 'Removed from saved' : 'Job saved'); }} />;
     }
+    if (['post', 'applicants', 'pay'].includes(route) && !user) return gate();
+    if (route === 'info') return <section><div className="wrap" style={{ maxWidth: 640 }}><div className="card"><h2>{x(INFO[param][0])}</h2><p>{x(INFO[param][1])}</p><button className="btn s" onClick={() => go('home')}>{x('Home')}</button></div></div></section>;
+    if (route === 'notfound') return <section><div className="wrap" style={{ maxWidth: 560, textAlign: 'center' }}><div className="card"><h2>{x(404)}</h2><p>{x('Page not found')}</p><button className="btn" onClick={() => go('home')}>{x('Home')}</button></div></div></section>;
     if (route === 'post') return <PostJob {...shared} publish={(d) => {
       const id = Date.now();
-      setPosted((p) => [mk(id, d.title.trim(), d.category, toNumber(d.amount), d.address.trim(), 'Just now', 3, user ? user.name : 'You', 5, d.urgent, d.date, d.time, d.budgetType, 2026, p.length + 1, d.description.trim()), ...p]);
+      setPosted((p) => [{ owner: user.name, photoList: d.photos, ...mk(id, d.title.trim(), d.category, toNumber(d.amount), d.address.trim(), 'Just now', 3, user.name, 5, d.urgent, d.date, d.time, d.budgetType, 2026, p.length + 1, d.description.trim()) }, ...p]);
       notify('Your job is live'); go(`applicants/${id}`);
     }} />;
     if (route === 'applicants') return renderApplicants();
@@ -290,7 +303,7 @@ export default function App() {
   };
 
   const nav = [['browse', 'Browse Jobs'], ['post', 'Post a Job'], ['applicants', 'My Jobs'], ['pay', 'Payments']];
-  const tabs = [['home', 'Home', Home], ['browse', 'Browse', Search], ['post', 'Post', PlusCircle], ['applicants', 'Jobs', Briefcase], ['account', 'Account', User]];
+  const tabs = [['home', 'Home', House], ['browse', 'Browse', Search], ['post', 'Post', CirclePlus], ['applicants', 'Jobs', Briefcase], ['account', 'Account', User]];
 
   return (
     <div className="dorkar-app">
@@ -308,7 +321,7 @@ export default function App() {
       </div></header>
       <main>{view()}</main>
       <footer><div className="wrap"><button className="logo" aria-label="Dorkar home" onClick={() => go('home')}><img src={logoDark} width="489" height="138" alt="Dorkar – Trusted local experts" /></button><p>{x('Whatever you need, done by trusted locals.')}</p>
-        {['About', 'How it works', 'Safety', 'Help Center', 'Terms', 'Privacy'].map((l) => <button key={l} className="link" onClick={() => { if (l !== 'How it works') return notify('Coming soon'); go('home'); setTimeout(() => document.getElementById('how')?.scrollIntoView({ block: 'center' }), 80); }}>{x(l)}</button>)}
+        {[['about', 'About'], ['how', 'How it works'], ['safety', 'Safety'], ['help', 'Help Center'], ['terms', 'Terms'], ['privacy', 'Privacy']].map(([k, l]) => <button key={k} className="link" onClick={() => { if (k !== 'how') return go(`info/${k}`); go('home'); setTimeout(() => document.getElementById('how')?.scrollIntoView({ block: 'center' }), 80); }}>{x(l)}</button>)}
       </div></footer>
       <nav className="tabs">{tabs.map(([r, l, Icon]) => <button key={r} className={route === r ? 'on' : ''} onClick={() => go(r)}><Icon size={18} /><span>{x(l)}</span></button>)}</nav>
       {chatWith && <div className="over" onClick={() => setChatWith('')}><div className="card" onClick={(e) => e.stopPropagation()}>
@@ -323,11 +336,12 @@ export default function App() {
   );
 }
 
-function JobDetail({ x, money, notify, go, job, mine, done, saved, apply, toggleSave }) {
+function JobDetail({ x, money, notify, go, job, mine, done, saved, apply, toggleSave, loggedIn, needLogin }) {
   const [message, setMessage] = useState('');
   const [rate, setRate] = useState(String(job.price));
   const [error, setError] = useState('');
   const submit = () => {
+    if (!loggedIn) return needLogin();
     if (!message.trim()) return setError('Write a short message');
     if (!toNumber(rate)) return setError('Enter a valid amount');
     setError(''); apply({ message: message.trim(), rate: toNumber(rate) });
@@ -341,8 +355,8 @@ function JobDetail({ x, money, notify, go, job, mine, done, saved, apply, toggle
       <div className="three">
         <div>
           <h1 style={{ fontSize: 36, margin: '8px 0' }}>{x(job.title)}</h1>
-          <div className="row" style={{ flexWrap: 'wrap' }}><span className="tag">{x(job.category)}</span>{job.urgent && <span className="tag u">{x('Urgent')}</span>}<span className="m">{x(job.location)} · {x(job.time)}</span></div>
-          <div className="card" style={{ height: 240, margin: '20px 0', display: 'grid', placeItems: 'center', background: 'linear-gradient(135deg,#1A2E22,#324D3C)', color: '#E2C275' }}>{x('Photo gallery')}</div>
+          <div className="row" style={{ flexWrap: 'wrap' }}><span className="tag">{x(job.category)}</span>{job.urgent && <span className="tag u">{x('Urgent')}</span>}<span className="m">{x(job.location)} · {x(job.time)}</span><a className="link" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.location)}`} target="_blank" rel="noreferrer">{x('View on map')}</a></div>
+          {job.photoList?.length > 0 && <div className="photos">{job.photoList.map((src, i) => <img key={i} src={src} alt={`${job.title} ${i + 1}`} />)}</div>}
           <h3>{x('Description')}</h3><p className="m">{x(job.description)}</p>
           <div className="grid" style={{ margin: '16px 0' }}>{[['Date', job.date], ['Time', job.slot], ['Budget', job.budgetType]].map(([k, v]) => <div className="card" key={k}><span className="m">{x(k)}</span><br /><b>{x(v)}</b></div>)}</div>
           <div className="card row"><div className="av">{initials(job.poster)}</div><div><b>{x(job.poster)}</b> <span className="ver">{x('Verified')}</span><div className="m">★ {x(job.rating.toFixed(1))} · {x(`Member since ${job.memberSince}`)} · {x(`${job.jobsPosted} jobs posted`)}</div></div></div>
@@ -363,11 +377,31 @@ function JobDetail({ x, money, notify, go, job, mine, done, saved, apply, toggle
   );
 }
 
+// browser storage এ রাখার জন্য ছবি ছোট করে
+const shrink = (file) => new Promise((resolve, reject) => {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 640 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', 0.7));
+  };
+  img.onerror = reject;
+  img.src = url;
+});
+
 function PostJob({ x, money, publish }) {
   const [step, setStep] = useState(0);
   const [d, setD] = useState(BLANK_POST);
   const [error, setError] = useState('');
   const set = (k, v) => { setD((p) => ({ ...p, [k]: v })); setError(''); };
+  const addPhotos = async (e) => {
+    const files = [...e.target.files];
+    if (files.length > 5) { e.target.value = ''; set('photos', []); return setError('You can add up to 5 images'); }
+    try { set('photos', await Promise.all(files.map(shrink))); } catch { setError('Could not read the image'); }
+  };
   const check = () => [
     !d.title.trim() && 'Enter a job title',
     !d.description.trim() && 'Enter a description',
@@ -391,8 +425,8 @@ function PostJob({ x, money, publish }) {
       <div className="card">
         {step === 0 && <><label>{x('Job title')}</label>{input('title', { placeholder: x('e.g. Car wash needed for sedan') })}<label>{x('Category')}</label>{select('category', CATEGORIES)}</>}
         {step === 1 && <><label>{x('Description')}</label><textarea className="in" rows="4" placeholder={x('Describe the work')} value={d.description} onChange={(e) => set('description', e.target.value)} />
-          <label>{x('Photos')}</label><input className="in" type="file" accept="image/*" multiple onChange={(e) => { const n = e.target.files.length; if (n > 5) { e.target.value = ''; set('photos', 0); setError('You can add up to 5 images'); } else set('photos', n); }} />
-          {d.photos > 0 && <div className="m">{x(d.photos)} {x('Photos') === 'Photos' ? 'photo(s) selected' : x('Photos selected')}</div>}</>}
+          <label>{x('Photos')}</label><input className="in" type="file" accept="image/*" multiple onChange={addPhotos} />
+          {d.photos.length > 0 && <div className="photos">{d.photos.map((src, i) => <img key={i} src={src} alt="" />)}</div>}</>}
         {step === 2 && <><label>{x('Budget type')}</label>{select('budgetType', ['Fixed price', 'Negotiable'])}<label>{x('Amount (৳)')}</label>{input('amount', { inputMode: 'numeric' })}
           <div className="row" style={{ marginTop: 10 }}>{[500, 1000, 2000].map((a) => <button type="button" className="tag" key={a} onClick={() => set('amount', String(a))}>{money(a)}</button>)}</div></>}
         {step === 3 && <><label>{x('Date')}</label>{input('date', { type: 'date', min: today() })}<label>{x('Time')}</label>{select('time', ['Morning', 'Afternoon', 'Evening', 'Flexible'])}<label>{x('Address')}</label>{input('address', { placeholder: x('Area, city') })}

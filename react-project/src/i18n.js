@@ -124,7 +124,18 @@ const D = {
 "Hire":"নিয়োগ দিন",
 "Worker":"কর্মী",
 "Hirer":"নিয়োগদাতা",
-"Account type":"অ্যাকাউন্টের ধরন"
+"Account type":"অ্যাকাউন্টের ধরন",
+"Please log in first":"আগে লগ ইন করুন",
+"Log in to post jobs, see your jobs and make payments.":"কাজ পোস্ট করতে, নিজের কাজ দেখতে ও পেমেন্ট করতে লগ ইন করুন।",
+"You have not posted any job yet.":"আপনি এখনো কোনো কাজ পোস্ট করেননি।",
+"Page not found":"পেজটি পাওয়া যায়নি",
+"View on map":"ম্যাপে দেখুন",
+"Could not read the image":"ছবিটি পড়া যায়নি",
+"Dorkar is a demo of a local jobs marketplace: post a job, receive offers and hire.":"দরকার একটি স্থানীয় কাজের মার্কেটপ্লেসের ডেমো: কাজ পোস্ট করুন, অফার পান ও নিয়োগ দিন।",
+"This demo does not verify identities yet. Verified badges and ratings are sample data.":"এই ডেমো এখনো পরিচয় যাচাই করে না। যাচাইকৃত ব্যাজ ও রেটিং নমুনা ডেটা।",
+"To try it: log in, post a job, accept an applicant, then follow the payment steps.":"ব্যবহার করতে: লগ ইন করুন, কাজ পোস্ট করুন, আবেদনকারী গ্রহণ করুন, তারপর পেমেন্টের ধাপগুলো অনুসরণ করুন।",
+"This is a demo. No real service is offered and no real money is charged.":"এটি একটি ডেমো। আসল কোনো সেবা দেওয়া হয় না এবং আসল টাকা কাটা হয় না।",
+"This demo has no server. What you enter is saved only in this browser.":"এই ডেমোর কোনো সার্ভার নেই। আপনার দেওয়া তথ্য শুধু এই ব্রাউজারে থাকে।"
 };
 const P = [
 [/^(\d+) hours? ago$/,m=>m[1]+" ঘণ্টা আগে"],
